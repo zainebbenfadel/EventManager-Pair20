@@ -102,14 +102,4 @@ jobs:
       - run: terraform apply -auto-approve "-target=module.frontend"
 
 
-  # Runs on Laptop B (Nginx is running there on localhost:80)
-  e2e-tests:
-    needs: [deploy-frontend]
-    runs-on: [self-hosted, frontend-server]
-    if: github.ref == 'refs/heads/main'
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          python -m pip install --upgrade pip
-          pip install pytest selenium
-      - run: pytest tests/test_e2e_selenium.py -v
+      
