@@ -5,3 +5,4 @@ pydantic[email]
 pytest
 httpx
 pytest-cov
+psycopg2-binary

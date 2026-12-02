@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Event Details</title></head>
+<body>
+  <h1>Event Details</h1>
+  <a href="index.html">Back to catalog</a>
+  <div id="event-info"></div>
+  <h2>Participants</h2>
+  <ul id="participantList"></ul>
+
+  <script>
+    const id = new URLSearchParams(window.location.search).get('id');
+    async function load() {
+      const events = await (await fetch('/events/')).json();
+      const ev = events.find(e => String(e.id) === String(id));
+      document.getElementById('event-info').innerHTML = ev
+        ? `<h3>${ev.title}</h3><p>${ev.location}</p><p>Capacity: ${ev.capacity}</p>` : 'Event not found';
+      const res = await fetch('/events/' + id + '/participants');
+      const ps = res.ok ? await res.json() : [];
+      document.getElementById('participantList').innerHTML =
+        ps.map(p => `<li>${p.name} - ${p.email}</li>`).join('');
+    }
+    load();
+  </script>
+</body>
+</html>

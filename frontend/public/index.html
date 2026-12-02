@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Event Manager</title></head>
+<body>
+  <h1>Event Manager - Catalog</h1>
+  <a href="create-event.html">Create Event</a> | <a href="participants.html">Participants</a>
+  <br><br>
+  <input id="search" placeholder="Search events...">
+  <div id="eventList"></div>
+
+  <script>
+    let allEvents = [];
+    function render(list) {
+      document.getElementById('eventList').innerHTML = list.map(e =>
+        `<div class="event-card"><h3>${e.title}</h3><p>${e.location}</p>
+         <a href="event-details.html?id=${e.id}">Details</a></div>`).join('');
+    }
+    async function loadEvents() {
+      const res = await fetch('/events/');
+      allEvents = await res.json();
+      render(allEvents);
+    }
+    document.getElementById('search').addEventListener('input', e => {
+      const q = e.target.value.toLowerCase();
+      render(allEvents.filter(ev => (ev.title + ' ' + ev.location).toLowerCase().includes(q)));
+    });
+    loadEvents();
+  </script>
+</body>
+</html>

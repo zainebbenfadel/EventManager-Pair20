@@ -1,0 +1,24 @@
+---
+- name: Deploy nginx.conf and frontend to Laptop B
+  hosts: localhost
+  connection: local
+  tasks:
+    - name: Deploy nginx.conf
+      ansible.builtin.copy:
+        src: nginx.conf
+        dest: /opt/eventmgr/nginx.conf
+      become: true
+
+    - name: Deploy frontend/public
+      ansible.builtin.copy:
+        src: ../frontend/public/
+        dest: /opt/eventmgr/html/
+      become: true
+
+    - name: Restart nginx container
+      ansible.builtin.shell: |
+        docker rm -f frontend-nginx || true
+        docker run -d --name frontend-nginx -p 80:80 \
+          -v /opt/eventmgr/html:/usr/share/nginx/html:ro \
+          -v /opt/eventmgr/nginx.conf:/etc/nginx/conf.d/default.conf:ro \
+          nginx:alpine
