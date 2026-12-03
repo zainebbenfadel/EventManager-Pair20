@@ -1,4 +1,6 @@
-import pytest
+from datetime import date, timedelta
+from uuid import uuid4
+
 from fastapi.testclient import TestClient
 from app.main import app
 
@@ -10,7 +12,7 @@ def test_create_and_fetch_event_integration():
     response = client.post("/events/", json={
         "title": "DevOps Integration Conf",
         "location": "Constantine",
-        "date": "2026-12-01",
+        "date": (date.today() + timedelta(days=30)).isoformat(),
         "capacity": 200
     })
     assert response.status_code == 201
@@ -25,14 +27,18 @@ def test_create_and_fetch_event_integration():
 def test_register_participant_to_event_integration():
     # 1. Create Event
     e_resp = client.post("/events/", json={
-        "title": "Cybersecurity Workshop", "location": "NTIC",
-        "date": "2029-11-15", "capacity": 50
+        "title": "Cybersecurity Workshop",
+        "location": "NTIC",
+        "date": (date.today() + timedelta(days=30)).isoformat(),
+        "capacity": 50
     })
+    assert e_resp.status_code == 201
     event_id = e_resp.json()["id"]
 
-    # 2. Create Participant
+    # 2. Create Participant with a unique email
     p_resp = client.post("/participants/", json={
-        "name": "Alice Dev", "email": "alice@example.com"
+        "name": "Alice Dev",
+        "email": f"alice-{uuid4().hex}@example.com"
     })
     assert p_resp.status_code == 201
     part_id = p_resp.json()["id"]

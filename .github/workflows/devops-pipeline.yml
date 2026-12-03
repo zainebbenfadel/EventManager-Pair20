@@ -1,52 +1,154 @@
+
 name: Event Manager CI/CD Pipeline
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feature/lab8-postgres ]
   pull_request:
     branches: [ main ]
 
 jobs:
 
+  # 1. Unit tests
   test:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-      - run: |
+
+      - name: Install dependencies
+        run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - run: pytest
 
-  # NEW: Terraform lint + security scan (GitHub cloud)
-  lint-and-sec:
+      - name: Run unit tests
+        run: pytest --ignore=tests/test_e2e_selenium.py
+
+
+  # 2. End-to-end tests with Selenium
+  e2e-test:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - uses: browser-actions/setup-chrome@v1
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Build backend image
+        run: docker build -t eventmanager-backend:ci .
+
+      - name: Build frontend image
+        run: docker build -t eventmanager-frontend:ci ./frontend
+
+      - name: Create Docker network
+        run: docker network create e2e-network
+
+      - name: Start backend
+        run: |
+          docker run -d \
+            --name backend \
+            --network e2e-network \
+            eventmanager-backend:ci
+
+      - name: Create CI Nginx configuration
+        run: |
+          cat > nginx-ci.conf <<'EOF'
+          server {
+              listen 80;
+
+              location / {
+                  root /usr/share/nginx/html;
+                  index index.html;
+              }
+
+              location /events/ {
+                  proxy_pass http://backend:8000/events/;
+              }
+
+              location /participants/ {
+                  proxy_pass http://backend:8000/participants/;
+              }
+          }
+          EOF
+
+      - name: Start frontend
+        run: |
+          docker run -d \
+            --name frontend \
+            --network e2e-network \
+            -p 80:80 \
+            -v "$GITHUB_WORKSPACE/nginx-ci.conf:/etc/nginx/conf.d/default.conf:ro" \
+            eventmanager-frontend:ci
+
+      - name: Wait for application
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost/ > /dev/null; then
+              echo "Frontend is ready"
+              break
+            fi
+            sleep 2
+          done
+
+          curl -f http://localhost/
+          curl -f http://localhost/events/
+
+      - name: Run Selenium E2E tests
+        run: pytest tests/test_e2e_selenium.py
+
+
+  # 3. Terraform lint and security
+  lint-and-sec:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
       - uses: hashicorp/setup-terraform@v3
+
       - run: terraform fmt -check -recursive
+
       - run: terraform init -backend=false
         env:
           TF_VAR_docker_username: dummy
           TF_VAR_laptop_a_ip: 127.0.0.1
+
       - run: terraform validate
         env:
           TF_VAR_docker_username: dummy
           TF_VAR_laptop_a_ip: 127.0.0.1
+
       - uses: aquasecurity/tfsec-action@v1.0.3
 
+
+  # 4. Build and push backend
   build-and-push-backend:
-    needs: [test, lint-and-sec]
+    needs: [test, e2e-test, lint-and-sec]
     runs-on: ubuntu-latest
+
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
+
       - uses: docker/build-push-action@v6
         with:
           context: .
@@ -56,16 +158,22 @@ jobs:
             ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-backend:latest
             ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-backend:${{ github.sha }}
 
+
+  # 5. Build and push frontend
   build-and-push-frontend:
-    needs: [test, lint-and-sec]
+    needs: [test, e2e-test, lint-and-sec]
     runs-on: ubuntu-latest
+
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
+
       - uses: docker/build-push-action@v6
         with:
           context: ./frontend
@@ -75,31 +183,36 @@ jobs:
             ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:latest
             ${{ secrets.DOCKER_HUB_USERNAME }}/eventmanager-frontend:${{ github.sha }}
 
-  # Runs on Laptop A
+
+  # 6. Deploy backend on Laptop A
   deploy-backend:
     needs: [build-and-push-backend, build-and-push-frontend]
     runs-on: [self-hosted, backend-server]
+
     if: github.ref == 'refs/heads/main'
+
     env:
       TF_VAR_docker_username: ${{ secrets.DOCKER_HUB_USERNAME }}
       TF_VAR_laptop_a_ip: ${{ vars.LAPTOP_A_IP }}
+
     steps:
       - uses: actions/checkout@v4
       - run: terraform init
       - run: terraform apply -auto-approve "-target=module.backend"
 
-  # Runs on Laptop B
+
+  # 7. Deploy frontend on Laptop B
   deploy-frontend:
     needs: [build-and-push-backend, build-and-push-frontend]
     runs-on: [self-hosted, frontend-server]
+
     if: github.ref == 'refs/heads/main'
+
     env:
       TF_VAR_docker_username: ${{ secrets.DOCKER_HUB_USERNAME }}
       TF_VAR_laptop_a_ip: ${{ vars.LAPTOP_A_IP }}
+
     steps:
       - uses: actions/checkout@v4
       - run: terraform init
       - run: terraform apply -auto-approve "-target=module.frontend"
-
-
-      
