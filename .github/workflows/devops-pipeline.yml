@@ -93,18 +93,44 @@ jobs:
             -v "$GITHUB_WORKSPACE/nginx-ci.conf:/etc/nginx/conf.d/default.conf:ro" \
             eventmanager-frontend:ci
 
+
       - name: Wait for application
         run: |
+          echo "Waiting for Backend API..."
+
+          READY=false
+
           for i in $(seq 1 30); do
-            if curl -fsS http://localhost/ > /dev/null; then
-              echo "Frontend is ready"
+            if curl -fsS http://localhost/events/ > /dev/null; then
+              echo "Backend API is ready"
+              READY=true
               break
             fi
+
+            echo "Waiting for Backend... attempt $i/30"
             sleep 2
           done
 
-          curl -f http://localhost/
-          curl -f http://localhost/events/
+          if [ "$READY" != "true" ]; then
+            echo "Backend failed to become ready"
+
+            echo "===== BACKEND LOGS ====="
+            docker logs backend
+
+            echo "===== FRONTEND LOGS ====="
+            docker logs frontend
+
+            exit 1
+          fi
+
+          echo "===== FRONTEND TEST ====="
+          curl -fsS http://localhost/
+
+          echo "===== EVENTS API TEST ====="
+          curl -fsS http://localhost/events/
+
+          echo "===== PARTICIPANTS API TEST ====="
+          curl -fsS http://localhost/participants/
 
       - name: Run Selenium E2E tests
         run: pytest tests/test_e2e_selenium.py
