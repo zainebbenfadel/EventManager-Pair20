@@ -16,6 +16,7 @@ module "backend" {
   source          = "./modules/backend"
   docker_username = var.docker_username
 
+  depends_on = [module.postgres]
 }
 
 module "frontend" {
@@ -23,3 +24,6 @@ module "frontend" {
   laptop_a_ip = var.laptop_a_ip
 }
 
+module "postgres" {
+  source = "./modules/postgres"
+}
