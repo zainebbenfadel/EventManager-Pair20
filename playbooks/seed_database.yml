@@ -1,0 +1,118 @@
+---
+- name: Seed PostgreSQL database with initial events
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+
+    - name: Wait for PostgreSQL deployment to be ready
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - rollout
+          - status
+          - deployment/postgres-deployment
+          - --timeout=120s
+      changed_when: false
+
+    - name: Check PostgreSQL database connection
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - exec
+          - deployment/postgres-deployment
+          - --
+          - psql
+          - -U
+          - postgres
+          - -d
+          - eventsdb
+          - -c
+          - SELECT 1;
+      register: db_check
+      changed_when: false
+      failed_when: db_check.rc != 0
+
+    - name: Insert initial events without creating duplicates
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - exec
+          - deployment/postgres-deployment
+          - --
+          - psql
+          - -U
+          - postgres
+          - -d
+          - eventsdb
+          - -v
+          - ON_ERROR_STOP=1
+          - -c
+          - |
+            INSERT INTO events
+              (title, description, date, location, capacity)
+            SELECT
+              seed.title,
+              seed.description,
+              seed.event_date,
+              seed.location,
+              seed.capacity
+            FROM (
+              VALUES
+                (
+                  'Ansible Workshop',
+                  'Introduction to Ansible automation',
+                  DATE '2027-02-10',
+                  'Constantine',
+                  30
+                ),
+                (
+                  'PostgreSQL Training',
+                  'Database administration and migration',
+                  DATE '2027-02-15',
+                  'Alger',
+                  40
+                ),
+                (
+                  'DevOps Conference',
+                  'Docker Kubernetes and CI/CD',
+                  DATE '2027-02-20',
+                  'Oran',
+                  60
+                )
+            ) AS seed(title, description, event_date, location, capacity)
+            WHERE NOT EXISTS (
+              SELECT 1
+              FROM events existing
+              WHERE existing.title = seed.title
+                AND existing.date = seed.event_date
+                AND existing.location = seed.location
+            );
+      register: seed_result
+      changed_when: "'INSERT 0 0' not in seed_result.stdout"
+
+    - name: Display seeding result
+      ansible.builtin.debug:
+        msg: "{{ seed_result.stdout }}"
+
+    - name: Verify seeded events in PostgreSQL
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - exec
+          - deployment/postgres-deployment
+          - --
+          - psql
+          - -U
+          - postgres
+          - -d
+          - eventsdb
+          - -c
+          - SELECT id, title, date, location, capacity FROM events ORDER BY id;
+      register: events_result
+      changed_when: false
+
+    - name: Show database events
+      ansible.builtin.debug:
+        var: events_result.stdout_lines
