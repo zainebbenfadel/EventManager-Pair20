@@ -9,7 +9,7 @@
   <input id="date" placeholder="Date (YYYY-MM-DD)"><br>
   <input id="location" placeholder="Location"><br>
   <input id="capacity" type="number" placeholder="Capacity"><br>
-  <button id="submit-btn" type="button" onclick="createEvent()">Submit</button>
+  <button id="submit-btn" type="button" onclick="submitEvent()">Submit</button>
   <p id="success-msg"></p>
   <p id="error-msg" style="color:red"></p>
 
@@ -18,7 +18,7 @@
       const el = document.getElementById(id);
       return el ? el.value : '';
     }
-    async function createEvent() {
+    async function submitEvent() {
       const err = document.getElementById('error-msg');
       err.textContent = '';
       try {

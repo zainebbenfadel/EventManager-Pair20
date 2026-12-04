@@ -47,7 +47,7 @@ def test_create_event_workflow(driver):
         api = driver.execute_async_script("""
             const done = arguments[arguments.length - 1];
             fetch('/events/', {method:'POST', headers:{'Content-Type':'application/json'},
-              body: JSON.stringify({title:'Probe event', date: arguments[0], location:'X', capacity: 5})})
+              body: JSON.stringify({title:'Probe event', date: arguments[0], location:'Probe', capacity: 5})})
               .then(r => r.text().then(t => done(r.status + ' ' + t)))
               .catch(e => done('FETCH FAILED: ' + e));
         """, future_date)
