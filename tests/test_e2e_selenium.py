@@ -41,5 +41,20 @@ def test_create_event_workflow(driver):
     except Exception:
         shown = driver.execute_script(
             "const e = document.getElementById('error-msg'); return e ? e.textContent : 'no #error-msg element on page';")
-        pytest.fail(f"No redirect. URL={driver.current_url} | page message={shown!r}")
+        ok = driver.execute_script("return document.getElementById('success-msg') ? document.getElementById('success-msg').textContent : 'none'")
+        html_has_desc = driver.execute_script("return !!document.getElementById('description')")
+        # call the API directly from the page to see the real answer
+        api = driver.execute_async_script("""
+            const done = arguments[arguments.length - 1];
+            fetch('/events/', {method:'POST', headers:{'Content-Type':'application/json'},
+              body: JSON.stringify({title:'Probe event', date: arguments[0], location:'X', capacity: 5})})
+              .then(r => r.text().then(t => done(r.status + ' ' + t)))
+              .catch(e => done('FETCH FAILED: ' + e));
+        """, future_date)
+        try:
+            logs = driver.get_log('browser')
+        except Exception:
+            logs = 'n/a'
+        pytest.fail(f"No redirect. URL={driver.current_url} | error-msg={shown!r} | success-msg={ok!r} "
+                    f"| has #description={html_has_desc} | direct API call -> {api} | console={logs}")
     assert 'event-details' in driver.current_url

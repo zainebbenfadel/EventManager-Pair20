@@ -9,29 +9,37 @@
   <input id="date" placeholder="Date (YYYY-MM-DD)"><br>
   <input id="location" placeholder="Location"><br>
   <input id="capacity" type="number" placeholder="Capacity"><br>
-  <button id="submit-btn" onclick="createEvent()">Submit</button>
+  <button id="submit-btn" type="button" onclick="createEvent()">Submit</button>
   <p id="success-msg"></p>
   <p id="error-msg" style="color:red"></p>
 
   <script>
+    function val(id) {
+      const el = document.getElementById(id);
+      return el ? el.value : '';
+    }
     async function createEvent() {
-      const res = await fetch('/events/', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          title: document.getElementById('title').value,
-          description: document.getElementById('description').value || null,
-          date: document.getElementById('date').value,
-          location: document.getElementById('location').value,
-          capacity: parseInt(document.getElementById('capacity').value, 10)
-        })
-      });
-      if (res.ok) {
-        const ev = await res.json();
+      const err = document.getElementById('error-msg');
+      err.textContent = '';
+      try {
+        const res = await fetch('/events/', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            title: val('title'),
+            description: val('description') || null,
+            date: val('date'),
+            location: val('location'),
+            capacity: parseInt(val('capacity'), 10)
+          })
+        });
+        const text = await res.text();
+        if (!res.ok) { err.textContent = 'Error ' + res.status + ': ' + text; return; }
+        const ev = JSON.parse(text);
         document.getElementById('success-msg').textContent = 'Event created!';
         window.location.href = 'event-details.html?id=' + ev.id;
-      } else {
-        document.getElementById('error-msg').textContent = 'Error ' + res.status;
+      } catch (e) {
+        err.textContent = 'JS error: ' + e;
       }
     }
   </script>
