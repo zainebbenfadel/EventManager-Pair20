@@ -22,6 +22,7 @@ def test_index_page(driver):
 def test_create_event_workflow(driver):
     driver.get('http://localhost/create-event.html')
     driver.find_element(By.ID, 'title').send_keys('DevOps Summit 2026')
+    driver.find_element(By.ID, 'date').send_keys('2026-12-31')
     driver.find_element(By.ID, 'location').send_keys('Constantine')
     driver.find_element(By.ID, 'capacity').send_keys('150')
     driver.find_element(By.ID, 'submit-btn').click()

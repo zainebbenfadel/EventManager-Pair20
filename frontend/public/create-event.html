@@ -5,10 +5,13 @@
   <h1>Create Event</h1>
   <a href="index.html">Back to catalog</a><br><br>
   <input id="title" placeholder="Title"><br>
+  <input id="description" placeholder="Description (optional)"><br>
+  <input id="date" placeholder="Date (YYYY-MM-DD)"><br>
   <input id="location" placeholder="Location"><br>
   <input id="capacity" type="number" placeholder="Capacity"><br>
   <button id="submit-btn" onclick="createEvent()">Submit</button>
   <p id="success-msg"></p>
+  <p id="error-msg" style="color:red"></p>
 
   <script>
     async function createEvent() {
@@ -17,6 +20,8 @@
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
           title: document.getElementById('title').value,
+          description: document.getElementById('description').value || null,
+          date: document.getElementById('date').value,
           location: document.getElementById('location').value,
           capacity: parseInt(document.getElementById('capacity').value, 10)
         })
@@ -25,6 +30,8 @@
         const ev = await res.json();
         document.getElementById('success-msg').textContent = 'Event created!';
         window.location.href = 'event-details.html?id=' + ev.id;
+      } else {
+        document.getElementById('error-msg').textContent = 'Error ' + res.status;
       }
     }
   </script>

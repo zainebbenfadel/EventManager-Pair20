@@ -8,8 +8,8 @@
   <h2>Register participant</h2>
   <input id="name" placeholder="Name"><br>
   <input id="email" placeholder="Email"><br>
-  <input id="event_id" type="number" placeholder="Event ID"><br>
-  <button onclick="register()">Register</button>
+  <input id="event_id" type="number" placeholder="Event ID (optional)"><br>
+  <button id="register-btn" onclick="register()">Register</button>
   <p id="msg"></p>
 
   <h2>Roster</h2>
@@ -19,16 +19,25 @@
 
   <script>
     async function register() {
+      const msg = document.getElementById('msg');
       const res = await fetch('/participants/', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
           name: document.getElementById('name').value,
-          email: document.getElementById('email').value,
-          event_id: parseInt(document.getElementById('event_id').value, 10)
+          email: document.getElementById('email').value
         })
       });
-      document.getElementById('msg').textContent = res.ok ? 'Registered!' : 'Error ' + res.status;
+      if (!res.ok) { msg.textContent = 'Error ' + res.status; return; }
+      const p = await res.json();
+      const eid = document.getElementById('event_id').value;
+      if (eid) {
+        const r2 = await fetch('/events/' + eid + '/register/' + p.id, {method: 'POST'});
+        msg.textContent = r2.ok ? 'Participant created and registered to event ' + eid
+                                : 'Participant created, but event registration failed (' + r2.status + ')';
+      } else {
+        msg.textContent = 'Participant created (id ' + p.id + ')';
+      }
     }
     async function loadRoster() {
       const res = await fetch('/events/' + document.getElementById('roster_event').value + '/participants');
