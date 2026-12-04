@@ -1,22 +1,3 @@
-
-resource "kubernetes_persistent_volume_claim" "sqlite-pvc" {
-  metadata {
-    name = "sqlite-pvc"
-  }
-
-  spec {
-    access_modes = ["ReadWriteOnce"]
-
-    resources {
-      requests = {
-        storage = "1Gi"
-      }
-    }
-  }
-
-  wait_until_bound = false
-}
-
 resource "kubernetes_deployment" "backend-deployment" {
   metadata {
     name = "backend-deployment"
@@ -85,7 +66,7 @@ resource "kubernetes_deployment" "backend-deployment" {
 
         container {
           name  = "backend"
-          image = "hanaateboul/eventmanager-backend:postgres-v1"
+          image = "${var.docker_username}/eventmanager-backend:latest"
 
           image_pull_policy = "Always"
 

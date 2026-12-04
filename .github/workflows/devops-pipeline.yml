@@ -223,8 +223,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-      - run: terraform init
-      - run: terraform apply -auto-approve "-target=module.backend"
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Terraform Apply
+        run: terraform apply -auto-approve
 
 
   # 7. Deploy frontend on Laptop B
