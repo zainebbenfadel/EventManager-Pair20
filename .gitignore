@@ -37,3 +37,8 @@ actions-runner/
 # Python coverage and mutation testing
 .coverage
 .mutmut-cache
+/actions-runner/.credentials
+/actions-runner/.credentials_rsaparams
+/actions-runner/.runner
+/tfplan
+/before-postgres.patch

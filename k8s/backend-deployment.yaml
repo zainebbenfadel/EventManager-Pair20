@@ -1,4 +1,3 @@
-
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -13,46 +12,27 @@ spec:
       labels:
         app: backend
     spec:
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 1000
-        fsGroup: 1000
-        runAsGroup: 1000
-
-      initContainers:
-        - name: fix-permissions
-          image: busybox
-          command: ["sh", "-c", "chown -R 1000:1000 /app/data"]
-          securityContext:
-            runAsNonRoot: false
-            runAsUser: 0
-          volumeMounts:
-            - name: sqlite-storage
-              mountPath: /app/data
-
       containers:
         - name: backend
-          image: zaiiiineb/eventmanager-backend:latest
-          imagePullPolicy: IfNotPresent
+          image: hanaateboul/eventmanager-backend:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 8000
-          livenessProbe:
-            httpGet:
-              path: /events/
-              port: 8000
-            initialDelaySeconds: 5
-            periodSeconds: 10
+          env:
+            - name: POSTGRES_HOST
+              value: postgres-service
+          envFrom:
+            - secretRef:
+                name: postgres-secret
           readinessProbe:
             httpGet:
               path: /events/
               port: 8000
-            initialDelaySeconds: 3
-            periodSeconds: 5
-          volumeMounts:
-            - name: sqlite-storage
-              mountPath: /app/data
-
-      volumes:
-        - name: sqlite-storage
-          persistentVolumeClaim:
-            claimName: sqlite-pvc
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /events/
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 20
