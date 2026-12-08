@@ -5,6 +5,8 @@ from .routers import events, participants, registrations
 
 from fastapi.middleware.cors import CORSMiddleware
 
+from prometheus_fastapi_instrumentator import Instrumentator
+
 
 app = FastAPI(
     title="Event Manager API",
@@ -32,3 +34,15 @@ def root():
     return {
         "message": "Welcome to Event Manager API"
     }
+
+
+instrumentator = Instrumentator(
+    should_group_status_codes=False,
+    should_ignore_untemplated=True,
+    should_respect_env_var=False,
+)
+
+instrumentator.instrument(app).expose(
+    app,
+    endpoint="/metrics"
+)

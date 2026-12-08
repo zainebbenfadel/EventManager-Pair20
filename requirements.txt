@@ -7,3 +7,4 @@ httpx
 pytest-cov
 psycopg2-binary
 selenium
+prometheus-fastapi-instrumentator==6.1.0
