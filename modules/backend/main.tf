@@ -53,6 +53,12 @@ resource "kubernetes_deployment" "backend-deployment" {
           }
 
           env {
+            name  = "ENABLE_METRICS"
+            value = "true"
+          }
+
+
+          env {
             name = "POSTGRES_DB"
 
             value_from {

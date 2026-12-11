@@ -3,6 +3,8 @@ resource "kubernetes_persistent_volume_claim_v1" "postgres" {
     name = "postgres-pvc"
   }
 
+  wait_until_bound = false
+
   spec {
     access_modes = ["ReadWriteOnce"]
 

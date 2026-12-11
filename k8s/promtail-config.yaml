@@ -1,0 +1,34 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: promtail-config
+  namespace: monitoring
+data:
+  promtail.yaml: |
+    server:
+      http_listen_port: 9080
+    positions:
+      filename: /run/promtail/positions.yaml
+    clients:
+      - url: http://loki.monitoring:3100/loki/api/v1/push
+    scrape_configs:
+      - job_name: pod-logs
+        static_configs:
+          - targets:
+              - localhost
+            labels:
+              job: pod-logs
+              __path__: /var/log/pods/*/*/*.log
+        pipeline_stages:
+          - cri: {}
+          - regex:
+              source: filename
+              expression: '/var/log/pods/(?P<namespace>[^_]+)_(?P<pod>[^_]+)_[^/]+/(?P<container>[^/]+)/.*\.log'
+          - regex:
+              source: pod
+              expression: '^(?P<app>.+?)(?:-deployment)?-[a-z0-9]{8,10}-[a-z0-9]{5}$'
+          - labels:
+              namespace:
+              pod:
+              container:
+              app:
