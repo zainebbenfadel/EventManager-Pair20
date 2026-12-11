@@ -17,7 +17,7 @@ spec:
         - name: nginx-exporter
           image: nginx/nginx-prometheus-exporter:0.11.0
           args:
-            - -nginx.scrape-uri=http://host.docker.internal/stub_status
+            - -nginx.scrape-uri=http://host.docker.internal:8080/stub_status
           ports:
             - containerPort: 9113
 ---
