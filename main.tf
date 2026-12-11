@@ -28,7 +28,3 @@ module "frontend" {
   laptop_a_ip = var.laptop_a_ip
 }
 
-env {
-  name  = "ENABLE_METRICS"
-  value = "true"
-}
